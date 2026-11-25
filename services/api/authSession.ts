@@ -89,6 +89,14 @@ export function isTokenExpired(token: string | null | undefined, skewMs = 0): bo
   return expiryMs <= Date.now() + skewMs;
 }
 
+/** Returns true if token is expired or expires within thresholdMs (default 5 minutes / 300,000 ms). */
+export function shouldRefreshToken(token: string | null | undefined, thresholdMs = 300_000): boolean {
+  if (!token) return false;
+  const expiryMs = decodeJwtExpiryMs(token);
+  if (expiryMs == null) return false;
+  return expiryMs - Date.now() <= thresholdMs;
+}
+
 export function decodeJwtExpiry(token: string): Date | null {
   try {
     const segment = token.split('.')[1];

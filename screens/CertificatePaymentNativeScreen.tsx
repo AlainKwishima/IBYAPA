@@ -1,3 +1,12 @@
+/**
+ * TEMPORARILY DISABLED: In-app Certificate Payment Screen (CertificatePaymentNativeScreen)
+ * 
+ * In-app certificate payment processing is temporarily disabled from active navigation
+ * in order to direct users to our official website IBYAPA.com (complying with Apple App Store
+ * review guidelines for multiplatform / web subscriptions).
+ * 
+ * Keep this entire implementation intact for future restoration.
+ */
 import React, { useEffect, useMemo, useState } from 'react';
 import {
   KeyboardAvoidingView,

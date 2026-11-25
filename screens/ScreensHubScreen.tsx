@@ -151,7 +151,8 @@ export function ScreensHubScreen({ navigation }: Props) {
                 return;
               }
               if (screen.key === 'payment') {
-                navigation.navigate('PaymentNative');
+                // In-app payment screen disabled: redirect to website subscription notice
+                openSubscriptionSheet();
                 return;
               }
               if (screen.key === 'profile') {

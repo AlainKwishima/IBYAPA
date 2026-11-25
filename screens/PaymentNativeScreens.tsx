@@ -1,3 +1,12 @@
+/**
+ * TEMPORARILY DISABLED: In-app Payment Screens (PaymentNativeScreen)
+ * 
+ * In-app payment processing (MoMo, Airtel, Card) is temporarily disabled from active navigation
+ * in order to direct users to our official website IBYAPA.com (complying with Apple App Store
+ * review guidelines for multiplatform / web subscriptions).
+ * 
+ * Keep this entire implementation intact for future restoration.
+ */
 import { AppText } from '../components/AppText';
 import { SkeletonBlock } from '../components/RequestStates';
 import React, { useEffect, useRef, useState } from 'react';

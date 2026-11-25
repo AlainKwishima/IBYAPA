@@ -13,6 +13,7 @@ import { SkeletonBlock } from '../components/RequestStates';
 import { useMobile } from '../hooks/useMobile';
 import { useAuth, getMessageFromUnknownError } from '../context/AuthContext';
 import { useI18n } from '../i18n/useI18n';
+import { getAuthErrorMessageKey } from '../services/errorPresentation';
 import {
   clearRememberedCredentials,
   loadRememberedCredentials,
@@ -94,6 +95,7 @@ export function LoginScreen({ navigation, route }: LoginProps) {
   const [busy, setBusy] = useState(false);
   const [phoneError, setPhoneError] = useState<string | null>(null);
   const [passwordError, setPasswordError] = useState<string | null>(null);
+  const [formError, setFormError] = useState<string | null>(null);
   const signupBannerShown = useRef(false);
 
   useEffect(() => {
@@ -128,24 +130,6 @@ export function LoginScreen({ navigation, route }: LoginProps) {
     }
   }, [navigation, route.params, t]);
 
-  if (busy) {
-    return (
-      <SafeAreaView style={styles.loginLoading} edges={['top', 'left', 'right', 'bottom']}>
-        <Image source={FIGMA_ASSETS.brandingLogo} style={styles.loginLoadingLogo} resizeMode="contain" />
-        <AppText style={styles.loginLoadingTitle}>{t('language.brand')}</AppText>
-        <ActivityIndicator
-          size="large"
-          color={colors.brand}
-          style={styles.loginLoadingIndicator}
-          accessible
-          accessibilityRole="progressbar"
-          accessibilityLabel={t('common.loading')}
-        />
-        <AppText style={styles.loginLoadingMessage}>{t('common.loading')}</AppText>
-      </SafeAreaView>
-    );
-  }
-
   return (
     <SafeAreaView style={[styles.root, { paddingHorizontal: m.sideGutter, alignItems: 'center' }]} edges={['top', 'left', 'right', 'bottom']}>
       <ScrollView
@@ -160,6 +144,15 @@ export function LoginScreen({ navigation, route }: LoginProps) {
         <AppText style={[styles.authTitle, { marginTop: m.verticalScale(8), fontSize: m.fontScale(23), lineHeight: m.fontScale(31) }]}>{t('auth.welcomeBack')}</AppText>
         <AppText style={[styles.authSubtitle, { marginTop: m.verticalScale(4), fontSize: m.fontScale(13), lineHeight: m.fontScale(20) }]} lines={null}>{t('auth.signInSubtitle')}</AppText>
 
+        {formError ? (
+          <View style={styles.errorBanner} accessibilityRole="alert">
+            <Feather name="alert-circle" size={m.icon(18)} color={colors.danger} style={{ marginRight: m.scale(8) }} />
+            <AppText style={styles.errorBannerText} lines={null}>
+              {formError}
+            </AppText>
+          </View>
+        ) : null}
+
         <View style={styles.formGroup}>
           <AuthInputField
             label={t('auth.phone')}
@@ -170,6 +163,7 @@ export function LoginScreen({ navigation, route }: LoginProps) {
             onChangeText={(v) => {
               setPhone(v);
               setPhoneError(null);
+              setFormError(null);
             }}
             error={phoneError}
           />
@@ -183,6 +177,7 @@ export function LoginScreen({ navigation, route }: LoginProps) {
             onChangeText={(v) => {
               setPassword(v);
               setPasswordError(null);
+              setFormError(null);
             }}
             error={passwordError}
           />
@@ -193,6 +188,7 @@ export function LoginScreen({ navigation, route }: LoginProps) {
         <AuthButton
           label={t('auth.signIn')}
           disabled={busy}
+          loading={busy}
           withArrow
           onPress={async () => {
             let pe: string | null = null;
@@ -202,7 +198,11 @@ export function LoginScreen({ navigation, route }: LoginProps) {
             if (!password) pw = t('validate.passwordRequired');
             setPhoneError(pe);
             setPasswordError(pw);
-            if (pe || pw) return;
+            if (pe || pw) {
+              setFormError(pe || pw);
+              return;
+            }
+            setFormError(null);
             setBusy(true);
             try {
               await login(phone.trim(), password);
@@ -213,7 +213,8 @@ export function LoginScreen({ navigation, route }: LoginProps) {
               }
               navigation.replace('HomeNative');
             } catch (e) {
-              Alert.alert(t('auth.signInFailed'), getMessageFromUnknownError(e));
+              const errorKey = getAuthErrorMessageKey(e);
+              setFormError(t(errorKey));
             } finally {
               setBusy(false);
             }
@@ -576,6 +577,26 @@ const styles = StyleSheet.create({
     color: colors.inkMuted,
     fontSize: 13,
     textAlign: 'center',
+  },
+  errorBanner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: colors.dangerSoft,
+    borderWidth: 1,
+    borderColor: '#FCA5A5',
+    borderRadius: radii.md,
+    paddingVertical: 10,
+    paddingHorizontal: 14,
+    marginTop: 12,
+    marginBottom: 4,
+    width: '100%',
+  },
+  errorBannerText: {
+    flex: 1,
+    color: '#991B1B',
+    fontSize: 13,
+    lineHeight: 18,
+    fontFamily: 'Poppins-Medium',
   },
   root: {
     flex: 1,

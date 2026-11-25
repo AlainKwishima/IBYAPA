@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import {
   KeyboardAvoidingView,
+  Linking,
   Platform,
   ScrollView,
   StyleSheet,
@@ -325,14 +326,15 @@ export function CertificateNativeScreen({ navigation }: Props) {
                 </View>
               </View>
               <View style={[styles.paymentBody, { padding: scale(spacing.lg), paddingTop: verticalScale(spacing.md) }]}>
-                <AppText style={styles.statusMessage}>{t('certificate.paymentMessage')}</AppText>
-                <PrimaryButton
+                <AppText style={styles.statusMessage}>{t('certificate.paymentWebsiteMessage')}</AppText>
+                {/* TEMPORARILY DISABLED: In-app certificate payment (Restore later) */}
+                {/* <PrimaryButton
                   label={t('certificate.payFeeAmount', { amount: String(eligibility?.fee ?? 1000) })}
                   onPress={() => navigation.navigate('CertificatePaymentNative', {
                     requestId: request?.id || request?._id,
                     amountRwf: eligibility?.fee ?? 1000,
                   })}
-                />
+                /> */}
               </View>
             </View>
           ) : isUnderReview ? (

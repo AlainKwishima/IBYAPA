@@ -256,6 +256,12 @@ export function ProfileNativeScreen({ navigation }: Props) {
                 </AppText>
               </View>
             </View>
+            <View style={styles.webManageRow}>
+              <Ionicons name="shield-checkmark-outline" size={14} color={colors.brand} />
+              <AppText style={styles.webManageText}>
+                {t('subscription.manageOnWeb')}
+              </AppText>
+            </View>
           </TouchableOpacity>
 
           <View style={{ marginTop: spacing.xl, marginBottom: spacing.sm, alignItems: 'center' }}>
@@ -521,6 +527,20 @@ const styles = StyleSheet.create({
     ...typography.bodyStrong,
     marginLeft: spacing.xs,
     color: colors.ink,
+  },
+  webManageRow: {
+    marginTop: spacing.md,
+    paddingTop: spacing.sm,
+    borderTopWidth: 1,
+    borderTopColor: colors.line,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+  },
+  webManageText: {
+    fontFamily: 'Poppins-Medium',
+    fontSize: 12,
+    color: colors.brand,
   },
   certificateButton: {
     minHeight: 60,

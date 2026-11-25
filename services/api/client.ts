@@ -1,12 +1,39 @@
 import { DeviceEventEmitter } from 'react-native';
 import { API_BASE_URL } from '../../config/api';
-import { decodeJwtExpiry, formatTokenExpiry, isTokenExpired, type AuthExpiredReason, logAuthEvent, shouldForceLogout } from './authSession';
+import { decodeJwtExpiry, formatTokenExpiry, isSubscriptionOrPermissionDenied, isTokenExpired, type AuthExpiredReason, logAuthEvent, shouldForceLogout } from './authSession';
 import { ApiError, type StandardResponse } from './types';
 
 export const AUTH_EXPIRED_EVENT = 'AUTH_EXPIRED';
 export const OFFLINE_REQUEST_FAILED_EVENT = 'OFFLINE_REQUEST_FAILED';
 
 const REQUEST_TIMEOUT_MS = 45_000;
+
+export type TokenRefreshHandler = () => Promise<string | null>;
+
+let tokenRefreshHandler: TokenRefreshHandler | null = null;
+let isRefreshing = false;
+let failedQueue: Array<{
+  resolve: (token: string) => void;
+  reject: (err: unknown) => void;
+}> = [];
+
+export function setTokenRefreshHandler(handler: TokenRefreshHandler | null): void {
+  tokenRefreshHandler = handler;
+}
+
+function processQueue(err: unknown, token: string | null = null) {
+  failedQueue.forEach((prom) => {
+    if (err) {
+      prom.reject(err);
+    } else if (token) {
+      prom.resolve(token);
+    } else {
+      prom.reject(new ApiError('Token refresh failed', 401));
+    }
+  });
+  failedQueue = [];
+}
+
 
 export type RequestOptions = Omit<RequestInit, 'body'> & {
   body?: unknown;
@@ -111,6 +138,43 @@ export async function apiRequest<T>(path: string, options: RequestOptions = {}):
   const tokenExpired = isTokenExpired(accessToken, 0);
 
   if (!res.ok) {
+    const isPaywall = isSubscriptionOrPermissionDenied(res.status, payload);
+    if (res.status === 401 && !isPaywall && !skipAuthExpiredHandling && tokenRefreshHandler) {
+      if (isRefreshing) {
+        try {
+          const newToken = await new Promise<string>((resolve, reject) => {
+            failedQueue.push({ resolve, reject });
+          });
+          return await apiRequest<T>(path, {
+            ...options,
+            accessToken: newToken,
+            skipAuthExpiredHandling: true,
+          });
+        } catch {
+          // Fall through to standard auth failure
+        }
+      } else {
+        isRefreshing = true;
+        try {
+          const newToken = await tokenRefreshHandler();
+          if (newToken) {
+            processQueue(null, newToken);
+            isRefreshing = false;
+            return await apiRequest<T>(path, {
+              ...options,
+              accessToken: newToken,
+              skipAuthExpiredHandling: true,
+            });
+          } else {
+            processQueue(new ApiError('Token refresh failed', 401));
+            isRefreshing = false;
+          }
+        } catch (refreshErr) {
+          processQueue(refreshErr);
+          isRefreshing = false;
+        }
+      }
+    }
     const msg =
       typeof payload?.message === 'string'
         ? payload.message

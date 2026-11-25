@@ -73,7 +73,11 @@ export function GateModalProvider({ children }: { children: React.ReactNode }) {
     const cb = confirmRef.current;
     confirmRef.current = null;
     cancelRef.current = null;
-    animateOut(() => cb?.());
+    animateOut(() => {
+      if (!config.isSubscription) {
+        cb?.();
+      }
+    });
   };
 
   const config = useMemo(() => {
@@ -89,7 +93,7 @@ export function GateModalProvider({ children }: { children: React.ReactNode }) {
       return {
         title: t('gate.subscription.title'),
         message: t('gate.subscription.read'),
-        confirmLabel: t('gate.payNow'),
+        confirmLabel: t('gate.visitWebsite'),
         isSubscription: true,
       };
     }
@@ -97,14 +101,14 @@ export function GateModalProvider({ children }: { children: React.ReactNode }) {
       return {
         title: t('gate.subscription.title'),
         message: t('gate.subscription.watch'),
-        confirmLabel: t('gate.payNow'),
+        confirmLabel: t('gate.visitWebsite'),
         isSubscription: true,
       };
     }
     return {
       title: t('gate.subscription.title'),
       message: t('gate.subscription.exam'),
-      confirmLabel: t('gate.payNow'),
+      confirmLabel: t('gate.visitWebsite'),
       isSubscription: true,
     };
   }, [kind, t]);
@@ -123,7 +127,7 @@ export function GateModalProvider({ children }: { children: React.ReactNode }) {
                 <Animated.View style={[styles.subscriptionCard, { transform: [{ scale }, { translateY }] }]}>
                   <View style={styles.subscriptionNotice}>
                     <View style={styles.warningIcon}>
-                      <Ionicons name="warning-outline" size={18} color={colors.warning} />
+                      <Ionicons name="shield-checkmark-outline" size={18} color={colors.brand} />
                     </View>
                     <View style={styles.subscriptionCopy}>
                       <AppText lines={null} style={styles.subscriptionTitle}>{config.title}</AppText>
@@ -233,18 +237,30 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surface,
   },
   subscriptionButton: {
-    minHeight: 40,
-    borderRadius: 7,
+    minHeight: 42,
+    borderRadius: 8,
+    flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: colors.primary,
+    backgroundColor: colors.brand,
     ...shadows.subtle,
   },
   subscriptionButtonText: {
-    fontFamily: 'Poppins-ExtraBold',
+    fontFamily: 'Poppins-Bold',
     fontSize: 14,
     lineHeight: 20,
     color: colors.white,
+  },
+  subscriptionSecondaryButton: {
+    marginTop: spacing.sm,
+    minHeight: 36,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  subscriptionSecondaryText: {
+    fontFamily: 'Poppins-Medium',
+    fontSize: 13,
+    color: colors.textSecondary,
   },
   card: {
     width: '100%',

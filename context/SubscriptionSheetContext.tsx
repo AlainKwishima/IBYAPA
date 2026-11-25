@@ -1,5 +1,7 @@
 import React, { createContext, useCallback, useContext, useMemo, useState } from 'react';
-import { SubscriptionBottomSheet } from '../components/SubscriptionBottomSheet';
+// TEMPORARILY DISABLED: In-app SubscriptionBottomSheet (Keep implementation intact for restoration)
+// import { SubscriptionBottomSheet } from '../components/SubscriptionBottomSheet';
+import { WebSubscriptionNoticeModal } from '../components/WebSubscriptionNoticeModal';
 import type { SubscriptionType } from '../services/api/subscriptionTypes';
 
 type OpenOptions = {
@@ -51,11 +53,16 @@ export function SubscriptionSheetProvider({ children }: { children: React.ReactN
   return (
     <SubscriptionSheetContext.Provider value={value}>
       {children}
-      <SubscriptionBottomSheet
+      {/* TEMPORARILY DISABLED: In-app Subscription & Payment Bottom Sheet (Restore later) */}
+      {/* <SubscriptionBottomSheet
         visible={visible}
         onClose={closeSubscriptionSheet}
         preselectedType={preselectedType}
         onSuccess={handleSuccess}
+      /> */}
+      <WebSubscriptionNoticeModal
+        visible={visible}
+        onClose={closeSubscriptionSheet}
       />
     </SubscriptionSheetContext.Provider>
   );

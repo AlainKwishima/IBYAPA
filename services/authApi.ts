@@ -10,7 +10,8 @@ export type AuthUser = {
   language?: string;
   hasAttemptedTrial?: boolean;
   trialAttempts?: number;
-  accessToken?: string;
+  accessToken: string;
+  refreshToken?: string;
 };
 
 function coerceRecord(v: unknown): Record<string, unknown> {
@@ -49,6 +50,13 @@ function parseAuthUser(json: unknown): AuthUser {
   if (!_id) {
     throw new Error('Login response missing user id');
   }
+  const refreshToken =
+    typeof raw.refreshToken === 'string'
+      ? raw.refreshToken
+      : typeof top.refreshToken === 'string'
+        ? top.refreshToken
+        : undefined;
+
   return {
     _id,
     name: String(raw.name ?? ''),
@@ -58,6 +66,7 @@ function parseAuthUser(json: unknown): AuthUser {
     hasAttemptedTrial: typeof raw.hasAttemptedTrial === 'boolean' ? raw.hasAttemptedTrial : undefined,
     trialAttempts: typeof raw.trialAttempts === 'number' ? raw.trialAttempts : undefined,
     accessToken,
+    refreshToken,
   };
 }
 
@@ -108,4 +117,46 @@ export async function logoutRequest(accessToken: string): Promise<void> {
     body: {},
     accessToken,
   });
+}
+
+export type RefreshTokenResult = {
+  accessToken: string;
+  refreshToken?: string;
+};
+
+/**
+ * Standard OAuth 2.0 dual-token refresh endpoint request.
+ * Exchanging an active refreshToken for a new accessToken and optional rotating refreshToken.
+ */
+export async function refreshTokenRequest(refreshToken: string): Promise<RefreshTokenResult> {
+  const json = await apiRequest<unknown>(`/api/user/refresh-token`, {
+    method: 'POST',
+    body: { refreshToken, refresh_token: refreshToken },
+    skipAuthExpiredHandling: true,
+  });
+  const data = unwrapApiPayload<Record<string, unknown>>(json);
+  const nextAccess =
+    typeof data.accessToken === 'string'
+      ? data.accessToken
+      : typeof data.token === 'string'
+        ? data.token
+        : typeof data.access_token === 'string'
+          ? data.access_token
+          : undefined;
+
+  if (!nextAccess) {
+    throw new ApiError('Refresh response missing access token', 401);
+  }
+
+  const nextRefresh =
+    typeof data.refreshToken === 'string'
+      ? data.refreshToken
+      : typeof data.refresh_token === 'string'
+        ? data.refresh_token
+        : refreshToken;
+
+  return {
+    accessToken: nextAccess,
+    refreshToken: nextRefresh,
+  };
 }

@@ -23,3 +23,43 @@ export function classifyError(error: unknown, isConnected = true): ErrorPresenta
   }
   return { kind: 'unknown', titleKey: 'error.genericTitle', messageKey: 'error.genericBody', retryable: true };
 }
+
+/**
+ * Translates low-level authentication errors into human-friendly i18n keys,
+ * avoiding raw technical error codes like USER_NOT_FOUND or 401.
+ */
+export function getAuthErrorMessageKey(error: unknown): string {
+  if (error instanceof ApiError) {
+    if (error.status === 404 || error.code === 'USER_NOT_FOUND') {
+      return 'auth.errorUserNotFound';
+    }
+    if (error.status === 401 || error.code === 'UNAUTHORIZED') {
+      return 'auth.errorInvalidCredentials';
+    }
+    if (error.status === 408) {
+      return 'auth.errorTimeout';
+    }
+    if (error.status === 429) {
+      return 'auth.errorTooManyAttempts';
+    }
+    if (error.status === 0) {
+      return 'auth.errorNetwork';
+    }
+  }
+  if (error instanceof Error) {
+    const msg = error.message.toLowerCase();
+    if (msg.includes('user_not_found') || msg.includes('nta makuru')) {
+      return 'auth.errorUserNotFound';
+    }
+    if (msg.includes('unauthorized') || msg.includes('password') || msg.includes('si byo') || msg.includes('credential')) {
+      return 'auth.errorInvalidCredentials';
+    }
+    if (msg.includes('network') || msg.includes('offline') || msg.includes('failed to fetch')) {
+      return 'auth.errorNetwork';
+    }
+    if (msg.includes('timeout') || msg.includes('abort') || msg.includes('timed out')) {
+      return 'auth.errorTimeout';
+    }
+  }
+  return 'auth.errorGeneric';
+}

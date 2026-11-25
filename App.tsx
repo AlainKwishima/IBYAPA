@@ -28,9 +28,10 @@ import { PracticeNoSelectedNativeScreen, PracticeSelectedNativeScreen } from './
 import { PerformanceNativeScreen, PerformanceReviewNativeScreen } from './screens/PerformanceNativeScreens';
 import { CertificateNativeScreen } from './screens/CertificateNativeScreen';
 import { CertificateWebViewerScreen } from './screens/CertificateWebViewerScreen';
-import { CertificatePaymentNativeScreen } from './screens/CertificatePaymentNativeScreen';
+// TEMPORARILY DISABLED: In-app Payment screens (Keep implementation intact for restoration)
+// import { CertificatePaymentNativeScreen } from './screens/CertificatePaymentNativeScreen';
 import { HelpCenterNativeScreen } from './screens/LearningNativeScreens';
-import { PaymentNativeScreen } from './screens/PaymentNativeScreens';
+// import { PaymentNativeScreen } from './screens/PaymentNativeScreens';
 import { ProfileNativeScreen } from './screens/ProfileNativeScreen';
 import { RootStackParamList } from './navigation/types';
 import { ReferenceImageScreen } from './screens/ReferenceImageScreen';
@@ -135,12 +136,14 @@ function RootNavigator() {
         <Stack.Screen name="PerformanceNative" component={PerformanceNativeScreen} options={mainTabScreenOptions} />
         <Stack.Screen name="CertificateNative" component={CertificateNativeScreen} />
         <Stack.Screen name="CertificateWebViewer" component={CertificateWebViewerScreen} />
-        <Stack.Screen name="CertificatePaymentNative" component={CertificatePaymentNativeScreen} />
+        {/* TEMPORARILY DISABLED: In-app Certificate Payment Screen (Restore later) */}
+        {/* <Stack.Screen name="CertificatePaymentNative" component={CertificatePaymentNativeScreen} /> */}
         <Stack.Screen name="PerformanceReviewNative" component={PerformanceReviewNativeScreen} />
         <Stack.Screen name="ReadingNative" component={ReadingNativeScreen} options={mainTabScreenOptions} />
         <Stack.Screen name="HelpCenterNative" component={HelpCenterNativeScreen} />
 
-        <Stack.Screen name="PaymentNative" component={PaymentNativeScreen} />
+        {/* TEMPORARILY DISABLED: In-app Subscription & Payment Screen (Restore later) */}
+        {/* <Stack.Screen name="PaymentNative" component={PaymentNativeScreen} /> */}
         <Stack.Screen name="ProfileNative" component={ProfileNativeScreen} />
         <Stack.Screen name="ScreensHub" component={ScreensHubScreen} />
         <Stack.Screen name="ReferenceImage" component={ReferenceImageScreen} />

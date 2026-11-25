@@ -1,3 +1,12 @@
+/**
+ * TEMPORARILY DISABLED: Subscription & Payment Bottom Sheet
+ * 
+ * In-app subscription plans and payment methods are temporarily commented out from active display
+ * in order to direct users to our official website IBYAPA.com (complying with Apple App Store
+ * review guidelines for multiplatform / web subscriptions).
+ * 
+ * Keep this entire implementation intact for future restoration.
+ */
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ActivityIndicator,

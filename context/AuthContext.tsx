@@ -3,8 +3,8 @@ import { AppState, DeviceEventEmitter, Alert } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
 import { useAppFlow } from './AppFlowContext';
-import { loginRequest, logoutRequest, signupRequest } from '../services/authApi';
-import { AUTH_EXPIRED_EVENT, getMessageFromUnknownError } from '../services/api/client';
+import { loginRequest, logoutRequest, refreshTokenRequest, signupRequest } from '../services/authApi';
+import { AUTH_EXPIRED_EVENT, getMessageFromUnknownError, setTokenRefreshHandler } from '../services/api/client';
 import { decodeJwtExpiryMs, formatTokenExpiry, isTokenExpired, logAuthEvent, shouldForceLogout } from '../services/api/authSession';
 import { ApiError } from '../services/api/types';
 import {
@@ -28,6 +28,7 @@ const AUTH_SECURE_KEY = 'ibyapa.auth.secure.v1';
 
 export type AuthState = {
   accessToken: string | null;
+  refreshToken: string | null;
   userId: string | null;
   name: string | null;
   phone: string | null;
@@ -81,6 +82,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     contentLanguage,
   } = useAppFlow();
   const [accessToken, setAccessToken] = useState<string | null>(null);
+  const [refreshToken, setRefreshToken] = useState<string | null>(null);
+  const refreshTokenRef = useRef<string | null>(null);
   const [userId, setUserId] = useState<string | null>(null);
   const [name, setName] = useState<string | null>(null);
   const [phone, setPhone] = useState<string | null>(null);
@@ -131,7 +134,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       await setSubscriptionLanguage(paidLanguage);
       await setSubscriptionPlan(sub ? entitlements.planCode : null);
       setSubscriptionSummary(summary);
-      await persistAuth({ accessToken: token, userId: uid, name: u.name, phone: u.phone, subscriptionSummary: summary });
+      await persistAuth({ accessToken: token, refreshToken: refreshTokenRef.current, userId: uid, name: u.name, phone: u.phone, subscriptionSummary: summary });
       logAuthEvent('apply_profile_ok', { userId: uid, hasSubscription: sub, timeBased });
       return sub ? { status: 'active', hasSubscription: true } : { status: 'inactive', hasSubscription: false };
     },
@@ -150,6 +153,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       await clearLegacyAsyncStorageKeys(AUTH_KEY);
       await clearRememberedCredentials();
       setAccessToken(null);
+      setRefreshToken(null);
+      refreshTokenRef.current = null;
       setUserId(null);
       setName(null);
       setPhone(null);
@@ -224,6 +229,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         }
         if (parsed.accessToken && parsed.userId) {
           setAccessToken(parsed.accessToken);
+          setRefreshToken(parsed.refreshToken ?? null);
+          refreshTokenRef.current = parsed.refreshToken ?? null;
           setUserId(parsed.userId);
           setName(parsed.name ?? null);
           setPhone(parsed.phone ?? null);
@@ -280,8 +287,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       if (!token) {
         throw new Error('Login did not return an access token');
       }
+      const refToken = data.refreshToken ?? null;
       const uid = data._id;
       setAccessToken(token);
+      setRefreshToken(refToken);
+      refreshTokenRef.current = refToken;
       setUserId(uid);
       setName(data.name);
       setPhone(data.phone);
@@ -299,7 +309,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         await setSubscriptionPlan(null);
       }
       setSigningOut(false);
-      await persistAuth({ accessToken: token, userId: uid, name: data.name, phone: data.phone, subscriptionSummary: null });
+      await persistAuth({ accessToken: token, refreshToken: refToken, userId: uid, name: data.name, phone: data.phone, subscriptionSummary: null });
       await setSignedIn(true);
       logAuthEvent('login_ok', { userId: uid, tokenExpiry: formatTokenExpiry(token) });
       scheduleTokenExpiryCheck(token, 'login');
@@ -433,6 +443,46 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
   }, [accessToken, userId, applyProfile, clearStoredSession]);
 
+  
+  const performTokenRefresh = useCallback(async (): Promise<string | null> => {
+    const currRefresh = refreshTokenRef.current;
+    if (!currRefresh) {
+      logAuthEvent('refresh_skipped_no_token');
+      return null;
+    }
+    try {
+      logAuthEvent('refresh_attempt_start');
+      const result = await refreshTokenRequest(currRefresh);
+      const newAccess = result.accessToken;
+      const newRefresh = result.refreshToken ?? currRefresh;
+      setAccessToken(newAccess);
+      setRefreshToken(newRefresh);
+      refreshTokenRef.current = newRefresh;
+      const stored = await getSecureJson<Partial<AuthState>>(AUTH_SECURE_KEY);
+      if (stored?.userId) {
+        await persistAuth({
+          accessToken: newAccess,
+          refreshToken: newRefresh,
+          userId: stored.userId,
+          name: stored.name ?? null,
+          phone: stored.phone ?? null,
+          subscriptionSummary: stored.subscriptionSummary ?? null,
+        });
+      }
+      scheduleTokenExpiryCheck(newAccess, 'token_refresh');
+      logAuthEvent('refresh_success');
+      return newAccess;
+    } catch (e) {
+      logAuthEvent('refresh_failed', { error: getMessageFromUnknownError(e) });
+      return null;
+    }
+  }, [scheduleTokenExpiryCheck]);
+
+  useEffect(() => {
+    setTokenRefreshHandler(performTokenRefresh);
+    return () => setTokenRefreshHandler(null);
+  }, [performTokenRefresh]);
+
   const deleteAccount = useCallback(async () => {
     if (!accessToken || !userId) {
       throw new Error('No active session');
@@ -452,6 +502,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     setPhone(cleanPhone);
     await persistAuth({
       accessToken,
+      refreshToken,
       userId,
       name: cleanName,
       phone: cleanPhone,
@@ -462,6 +513,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const value = useMemo<AuthContextValue>(
     () => ({
       accessToken,
+      refreshToken,
       userId,
       name,
       phone,
@@ -474,7 +526,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       updateProfile,
       refreshProfile,
     }),
-    [accessToken, userId, name, phone, subscriptionSummary, authReady, login, signup, logout, deleteAccount, updateProfile, refreshProfile],
+    [accessToken, refreshToken, userId, name, phone, subscriptionSummary, authReady, login, signup, logout, deleteAccount, updateProfile, refreshProfile],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
